@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Síndrome de Realimentación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --blue-mid: #B5D4F4;
+    --green: #0F6E56;
+    --green-light: #E1F5EE;
+    --green-mid: #9FE1CB;
+    --coral: #993C1D;
+    --coral-light: #FAECE7;
+    --coral-mid: #F5C4B3;
+    --bg: #F7F6F3;
+    --surface: #FFFFFF;
+    --text: #1a1a18;
+    --text-muted: #6b6b67;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.06);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --success-bg: #EAF3DE;
+    --success-text: #3B6D11;
+    --success-border: #639922;
+    --error-bg: #FCEBEB;
+    --error-text: #A32D2D;
+    --error-border: #E24B4A;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Header ── */
+  .site-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-soft);
+    padding: 2rem 2rem 1.5rem;
+    text-align: center;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .site-header .eyebrow {
+    display: inline-block;
+    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--text-muted); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 14px; margin-bottom: 10px;
+  }
+  .site-header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(22px, 4vw, 32px); font-weight: 400;
+    color: var(--text); margin-bottom: 6px;
+  }
+  .site-header p { font-size: 13px; color: var(--text-muted); }
+
+  /* ── Tab nav ── */
+  .tab-nav {
+    display: flex; gap: 0;
+    border-bottom: 1px solid var(--border-soft);
+    background: var(--surface);
+    overflow-x: auto;
+  }
+  .tab-nav::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    flex: 1; min-width: 120px;
+    display: flex; flex-direction: column; align-items: flex-start;
+    gap: 2px; padding: 14px 20px;
+    background: none; border: none; border-bottom: 2px solid transparent;
+    cursor: pointer; text-align: left;
+    transition: background 0.15s, border-color 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tab-btn:hover { background: var(--bg); }
+  .tab-btn.active-1 { border-bottom-color: var(--blue); background: var(--blue-light); }
+  .tab-btn.active-2 { border-bottom-color: var(--green); background: var(--green-light); }
+  .tab-btn.active-3 { border-bottom-color: var(--coral); background: var(--coral-light); }
+
+  .tab-num {
+    font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--text-muted); font-weight: 500;
+  }
+  .tab-btn.active-1 .tab-num { color: var(--blue); }
+  .tab-btn.active-2 .tab-num { color: var(--green); }
+  .tab-btn.active-3 .tab-num { color: var(--coral); }
+
+  .tab-icon { font-size: 18px; margin: 4px 0 2px; }
+  .tab-btn:not(.active-1):not(.active-2):not(.active-3) .tab-icon { color: var(--text-muted); }
+  .tab-btn.active-1 .tab-icon { color: var(--blue); }
+  .tab-btn.active-2 .tab-icon { color: var(--green); }
+  .tab-btn.active-3 .tab-icon { color: var(--coral); }
+
+  .tab-label { font-size: 12px; font-weight: 500; color: var(--text); line-height: 1.3; }
+  .tab-sub { font-size: 11px; color: var(--text-muted); }
+
+  /* ── Main layout ── */
+  .main { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  .panel { display: none; animation: fadeUp 0.22s ease; }
+  .panel.visible { display: block; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── Video card ── */
+  .video-card {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .video-card-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .badge {
+    font-size: 9px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .badge-1 { background: var(--blue-light); color: var(--blue); }
+  .badge-2 { background: var(--green-light); color: var(--green); }
+  .badge-3 { background: var(--coral-light); color: var(--coral); }
+
+  .card-title { font-size: 14px; font-weight: 500; color: var(--text); }
+
+  .video-wrap {
+    padding: 1.5rem 1.25rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .yt-link {
+    display: flex; align-items: center; gap: 16px;
+    width: 100%; padding: 1.1rem 1.4rem;
+    border-radius: var(--radius);
+    text-decoration: none;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  }
+  .yt-link:hover {
+    border-color: #FF0000;
+    box-shadow: 0 2px 10px rgba(255,0,0,0.10);
+    background: #fff8f8;
+  }
+  .yt-icon {
+    flex-shrink: 0;
+    width: 48px; height: 48px; border-radius: 50%;
+    background: #FF0000;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(255,0,0,0.25);
+  }
+  .yt-icon svg { width: 22px; height: 22px; fill: #fff; }
+  .yt-text { flex: 1; min-width: 0; }
+  .yt-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #FF0000; margin-bottom: 3px;
+  }
+  .yt-title {
+    font-size: 14px; font-weight: 500; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .yt-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .yt-arrow { font-size: 18px; color: var(--text-muted); flex-shrink: 0; }
+
+  .pills-row {
+    padding: 0.75rem 1.25rem;
+    border-top: 1px solid var(--border-soft);
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .pill {
+    font-size: 11px; padding: 3px 10px;
+    border-radius: 999px; border: 1px solid;
+  }
+  .pill-1 { background: var(--blue-light); color: var(--blue); border-color: var(--blue-mid); }
+  .pill-2 { background: var(--green-light); color: var(--green); border-color: var(--green-mid); }
+  .pill-3 { background: var(--coral-light); color: var(--coral); border-color: var(--coral-mid); }
+
+  /* ── Quiz card ── */
+  .quiz-card {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .quiz-card-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .quiz-card-title {
+    font-size: 13px; font-weight: 500; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .quiz-card-title svg { opacity: 0.5; }
+  .quiz-score-badge {
+    font-size: 11px; font-weight: 500; padding: 3px 10px;
+    border-radius: 999px; background: var(--bg);
+    border: 1px solid var(--border); color: var(--text-muted);
+  }
+
+  .quiz-body { padding: 0; }
+
+  .question-block { padding: 1.25rem; }
+  .question-block + .question-block { border-top: 1px solid var(--border-soft); }
+
+  .q-text {
+    font-size: 13px; font-weight: 500; color: var(--text);
+    margin-bottom: 12px; line-height: 1.55;
+    display: flex; gap: 8px;
+  }
+  .q-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 22px; height: 22px; border-radius: 50%;
+    background: var(--bg); border: 1px solid var(--border);
+    font-size: 10px; font-weight: 600; color: var(--text-muted);
+    flex-shrink: 0; margin-top: 1px;
+  }
+
+  .options { display: flex; flex-direction: column; gap: 7px; }
+  .opt-btn {
+    width: 100%; text-align: left; font-family: 'DM Sans', sans-serif;
+    font-size: 12px; line-height: 1.45; color: var(--text);
+    padding: 9px 13px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg); cursor: pointer;
+    transition: border-color 0.14s, background 0.14s;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: rgba(0,0,0,0.22); background: #f0efec; }
+  .opt-btn:disabled { cursor: default; }
+  .opt-label {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 20px; height: 20px; border-radius: 4px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 10px; font-weight: 600; color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .opt-btn.correct { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); }
+  .opt-btn.correct .opt-label { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); }
+  .opt-btn.wrong { background: var(--error-bg); border-color: var(--error-border); color: var(--error-text); }
+  .opt-btn.wrong .opt-label { background: var(--error-bg); border-color: var(--error-border); color: var(--error-text); }
+  .opt-btn.reveal { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); }
+  .opt-btn.reveal .opt-label { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); }
+
+  .feedback {
+    margin-top: 9px; font-size: 11.5px; line-height: 1.5;
+    padding: 8px 12px; border-radius: var(--radius-sm);
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); }
+  .feedback.bad { background: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border); }
+
+  /* ── Result bar ── */
+  .result-bar {
+    margin: 0 1.25rem 1.25rem;
+    padding: 1.25rem; border-radius: var(--radius);
+    background: var(--bg); border: 1px solid var(--border);
+    text-align: center; display: none;
+  }
+  .result-bar.show { display: block; }
+  .result-emoji { font-size: 28px; margin-bottom: 8px; }
+  .result-fraction {
+    font-family: 'DM Serif Display', serif;
+    font-size: 36px; color: var(--text); line-height: 1;
+  }
+  .result-label { font-size: 13px; color: var(--text-muted); margin-top: 6px; }
+  .reset-btn {
+    margin-top: 14px; font-family: 'DM Sans', sans-serif;
+    font-size: 12px; padding: 7px 18px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); cursor: pointer;
+    transition: background 0.14s;
+  }
+  .reset-btn:hover { background: #f0efec; }
+
+  /* ── Nav row ── */
+  .nav-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 1.5rem;
+  }
+  .nav-btn {
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    color: var(--text-muted); background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 8px 16px; cursor: pointer;
+    transition: border-color 0.14s, color 0.14s;
+  }
+  .nav-btn:hover:not(:disabled) { border-color: rgba(0,0,0,0.22); color: var(--text); }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+  .progress-dots { display: flex; gap: 6px; align-items: center; }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--border); transition: all 0.2s;
+  }
+  .dot.on { width: 20px; border-radius: 4px; }
+  .on.d1 { background: var(--blue); }
+  .on.d2 { background: var(--green); }
+  .on.d3 { background: var(--coral); }
+
+  /* ── SVG icons (inline, no external deps) ── */
+  .icon { display: inline-block; vertical-align: middle; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="eyebrow">Medicina clínica</div>
+  <h1>Síndrome de Realimentación</h1>
+  <p>Selecciona un módulo para ver el video y responder el cuestionario</p>
+</header>
+
+<nav class="tab-nav">
+  <button class="tab-btn" id="tab-1" onclick="showModule(1)">
+    <span class="tab-num">Módulo 01</span>
+    <span class="tab-icon">🩺</span>
+    <span class="tab-label">Definición, clínica y factores de riesgo</span>
+    <span class="tab-sub">Historia e identificación</span>
+  </button>
+  <button class="tab-btn" id="tab-2" onclick="showModule(2)">
+    <span class="tab-num">Módulo 02</span>
+    <span class="tab-icon">⚗️</span>
+    <span class="tab-label">Fisiopatología y electrolitos</span>
+    <span class="tab-sub">Mecanismos moleculares</span>
+  </button>
+  <button class="tab-btn" id="tab-3" onclick="showModule(3)">
+    <span class="tab-num">Módulo 03</span>
+    <span class="tab-icon">💊</span>
+    <span class="tab-label">Manejo y reposición</span>
+    <span class="tab-sub">Protocolo terapéutico</span>
+  </button>
+</nav>
+
+<main class="main">
+
+  <!-- Panel 1 -->
+  <div class="panel" id="panel-1">
+    <div class="video-card">
+      <div class="video-card-header">
+        <span class="badge badge-1">Módulo 01</span>
+        <span class="card-title">Definición, clínica, factores de riesgo e historia</span>
+      </div>
+      <div class="video-wrap">
+        <a class="yt-link" href="https://www.youtube.com/watch?v=XxiF6I-tOr0" target="_blank" rel="noopener">
+          <div class="yt-icon">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          </div>
+          <div class="yt-text">
+            <div class="yt-label">Ver en YouTube</div>
+            <div class="yt-title">Módulo 1 — Definición, clínica, factores de riesgo e historia</div>
+            <div class="yt-sub">Haz clic para abrir el video en YouTube</div>
+          </div>
+          <span class="yt-arrow">↗</span>
+        </a>
+      </div>
+      <div class="pills-row">
+        <span class="pill pill-1">Definición</span>
+        <span class="pill pill-1">Cuadro clínico</span>
+        <span class="pill pill-1">Factores de riesgo</span>
+        <span class="pill pill-1">Historia</span>
+        <span class="pill pill-1">Criterios NICE</span>
+      </div>
+    </div>
+    <div class="quiz-card">
+      <div class="quiz-card-header">
+        <div class="quiz-card-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Cuestionario del módulo
+        </div>
+        <span class="quiz-score-badge" id="score-1">0 / 5 correctas</span>
+      </div>
+      <div class="quiz-body" id="quiz-1"></div>
+      <div class="result-bar" id="result-1">
+        <div class="result-emoji" id="remoji-1">🎯</div>
+        <div class="result-fraction" id="rfrac-1">0/5</div>
+        <div class="result-label" id="rlabel-1"></div>
+        <button class="reset-btn" onclick="resetQuiz(1)">↺ Intentar de nuevo</button>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" disabled>← Anterior</button>
+      <div class="progress-dots">
+        <div class="dot on d1"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+      <button class="nav-btn" onclick="showModule(2)">Siguiente →</button>
+    </div>
+  </div>
+
+  <!-- Panel 2 -->
+  <div class="panel" id="panel-2">
+    <div class="video-card">
+      <div class="video-card-header">
+        <span class="badge badge-2">Módulo 02</span>
+        <span class="card-title">Fisiopatología y electrolitos</span>
+      </div>
+      <div class="video-wrap">
+        <a class="yt-link" href="https://www.youtube.com/watch?v=zuuzlpb7oKU" target="_blank" rel="noopener">
+          <div class="yt-icon">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          </div>
+          <div class="yt-text">
+            <div class="yt-label">Ver en YouTube</div>
+            <div class="yt-title">Módulo 2 — Fisiopatología y electrolitos</div>
+            <div class="yt-sub">Haz clic para abrir el video en YouTube</div>
+          </div>
+          <span class="yt-arrow">↗</span>
+        </a>
+      </div>
+      <div class="pills-row">
+        <span class="pill pill-2">Fisiopatología</span>
+        <span class="pill pill-2">Hipofosfatemia</span>
+        <span class="pill pill-2">Hipokalemia</span>
+        <span class="pill pill-2">Hipomagnesemia</span>
+        <span class="pill pill-2">Tiamina</span>
+      </div>
+    </div>
+    <div class="quiz-card">
+      <div class="quiz-card-header">
+        <div class="quiz-card-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Cuestionario del módulo
+        </div>
+        <span class="quiz-score-badge" id="score-2">0 / 5 correctas</span>
+      </div>
+      <div class="quiz-body" id="quiz-2"></div>
+      <div class="result-bar" id="result-2">
+        <div class="result-emoji" id="remoji-2">🎯</div>
+        <div class="result-fraction" id="rfrac-2">0/5</div>
+        <div class="result-label" id="rlabel-2"></div>
+        <button class="reset-btn" onclick="resetQuiz(2)">↺ Intentar de nuevo</button>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="showModule(1)">← Anterior</button>
+      <div class="progress-dots">
+        <div class="dot"></div><div class="dot on d2"></div><div class="dot"></div>
+      </div>
+      <button class="nav-btn" onclick="showModule(3)">Siguiente →</button>
+    </div>
+  </div>
+
+  <!-- Panel 3 -->
+  <div class="panel" id="panel-3">
+    <div class="video-card">
+      <div class="video-card-header">
+        <span class="badge badge-3">Módulo 03</span>
+        <span class="card-title">Manejo y reposición</span>
+      </div>
+      <div class="video-wrap">
+        <a class="yt-link" href="https://www.youtube.com/watch?v=rcB6XSA6IU8" target="_blank" rel="noopener">
+          <div class="yt-icon">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          </div>
+          <div class="yt-text">
+            <div class="yt-label">Ver en YouTube</div>
+            <div class="yt-title">Módulo 3 — Manejo y reposición</div>
+            <div class="yt-sub">Haz clic para abrir el video en YouTube</div>
+          </div>
+          <span class="yt-arrow">↗</span>
+        </a>
+      </div>
+      <div class="pills-row">
+        <span class="pill pill-3">Manejo inicial</span>
+        <span class="pill pill-3">Reposición electrolítica</span>
+        <span class="pill pill-3">Protocolo clínico</span>
+        <span class="pill pill-3">Tiamina IV</span>
+        <span class="pill pill-3">Seguimiento</span>
+      </div>
+    </div>
+    <div class="quiz-card">
+      <div class="quiz-card-header">
+        <div class="quiz-card-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Cuestionario del módulo
+        </div>
+        <span class="quiz-score-badge" id="score-3">0 / 5 correctas</span>
+      </div>
+      <div class="quiz-body" id="quiz-3"></div>
+      <div class="result-bar" id="result-3">
+        <div class="result-emoji" id="remoji-3">🎯</div>
+        <div class="result-fraction" id="rfrac-3">0/5</div>
+        <div class="result-label" id="rlabel-3"></div>
+        <button class="reset-btn" onclick="resetQuiz(3)">↺ Intentar de nuevo</button>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="showModule(2)">← Anterior</button>
+      <div class="progress-dots">
+        <div class="dot"></div><div class="dot"></div><div class="dot on d3"></div>
+      </div>
+      <button class="nav-btn" disabled>Siguiente →</button>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const LABELS = ['A','B','C','D'];
+
+const DATA = {
+  1: {
+    questions: [
+      { q: "¿En qué población se confirmó el registro original de 1951 tras la Segunda Guerra Mundial?", opts: ["Prisioneros de guerra estadounidenses capturados por japoneses","Prisioneros japoneses en Filipinas gravemente desnutridos","Víctimas del invierno del hambre en Holanda","Monjes de Borgoña durante la hambruna de 1033"], correct: 1 },
+      { q: "¿Cuál es el evento fisiopatológico inicial que desencadena la cascada al ingerir carbohidratos?", opts: ["Pico súbito de glucagón","Aumento de la hormona de crecimiento","Secreción masiva y súbita de insulina","Liberación de adrenalina por estrés"], correct: 2 },
+      { q: "Según la guía NICE, ¿cuál es un criterio MAYOR de alto riesgo?", opts: ["Ayuno de más de 5 días","Índice de Masa Corporal (IMC) menor a 16","Pérdida de peso del 10% en 6 meses","Historial de uso de diuréticos"], correct: 1 },
+      { q: "¿Cuál es la principal causa de muerte súbita asociada a las complicaciones cardiovasculares?", opts: ["Infarto agudo de miocardio","Arritmias letales por desequilibrio electrolítico","Rotura de la pared libre del ventrículo","Endocarditis bacteriana"], correct: 1 },
+      { q: "¿Qué investigadores le pusieron nombre formalmente al síndrome en 1981?", opts: ["Glauber y Rodolfus","Wayer y Krumek","Wernicke y Korsakoff","Nice y Aspen"], correct: 1 }
+    ]
+  },
+  2: {
+    questions: [
+      { q: "¿Por qué los niveles de electrolitos en sangre pueden parecer normales en un estado de inanición?", opts: ["Por la producción endógena de minerales","Debido a la pérdida de agua corporal total (hemoconcentración)","Porque el riñón deja de filtrar electrolitos","Porque las células liberan reservas hacia la sangre de forma constante"], correct: 1 },
+      { q: "¿Qué función cumple el magnesio en relación con el potasio en los riñones?", opts: ["Aumenta la excreción de potasio","Permite que las nefronas reabsorban el potasio","Bloquea la entrada de potasio a las células renales","Sustituye al sodio en la bomba sodio-potasio"], correct: 1 },
+      { q: "¿Cuál es la fuente de energía principal una vez agotado el glucógeno en el ayuno prolongado?", opts: ["Proteínas musculares","Ácidos grasos (grasas)","Lactato acumulado","Vitaminas del complejo B"], correct: 1 },
+      { q: "¿Qué sucede con la producción de ATP si hay una deficiencia crítica de tiamina (Vitamina B1)?", opts: ["Se dispara para compensar la falta de vitaminas","Colapsa porque la glucosa no puede transformarse en energía utilizable","Se mantiene estable gracias a la oxidación de grasas","Aumenta la síntesis de piruvato"], correct: 1 },
+      { q: "¿Qué porcentaje del potasio total del cuerpo reside normalmente dentro de la célula?", opts: ["50%","98%","10%","5%"], correct: 1 }
+    ]
+  },
+  3: {
+    questions: [
+      { q: "¿Cuál es el límite máximo de aporte calórico recomendado en las primeras 24 horas?", opts: ["30 a 40 kcal/kg/día","10 a 20 kcal/kg/día","50 kcal/kg/día","No hay límite si se dan electrolitos"], correct: 1 },
+      { q: "¿Qué debe administrarse de forma empírica e inmediata antes de cualquier suero glucosado?", opts: ["Insulina de acción rápida","Tiamina (100 a 200 mg) intravenosa","Potasio en bolo","Vitamina C en dosis altas"], correct: 1 },
+      { q: "¿Cuál es la restricción máxima inicial de fluidos libres para evitar la sobrecarga cardíaca?", opts: ["40 ml/kg/día","20 ml/kg/día","60 ml/kg/día","100 ml/kg/día"], correct: 1 },
+      { q: "¿Por qué la vía oral/enteral tiene más riesgo que la parenteral en este síndrome?", opts: ["Por la dificultad de masticación","Debido al efecto incretina que amplifica la secreción de insulina","Porque el estómago absorbe la glucosa más rápido que las venas","Porque la nutrición parenteral no contiene glucosa"], correct: 1 },
+      { q: "¿Cuándo se considera que un paciente ha superado el periodo de mayor riesgo metabólico?", opts: ["Al terminar su primera comida sin náuseas","Tras 48 horas de autonomía electrolítica (sin necesidad de suplementos)","Cuando aumenta de peso 1 kg en un día","Al cumplir una semana de hospitalización"], correct: 1 }
+    ]
+  }
+};
+
+const STATE = {
+  1: { answers: {}, built: false },
+  2: { answers: {}, built: false },
+  3: { answers: {}, built: false }
+};
+
+function buildQuiz(mod) {
+  const container = document.getElementById('quiz-' + mod);
+  const qs = DATA[mod].questions;
+  let html = '';
+  qs.forEach((q, qi) => {
+    html += `<div class="question-block" id="qb-${mod}-${qi}">
+      <div class="q-text"><span class="q-num">${qi+1}</span><span>${q.q}</span></div>
+      <div class="options">`;
+    q.opts.forEach((opt, oi) => {
+      html += `<button class="opt-btn" id="opt-${mod}-${qi}-${oi}" onclick="answer(${mod},${qi},${oi})">
+        <span class="opt-label">${LABELS[oi]}</span><span>${opt}</span>
+      </button>`;
+    });
+    html += `</div><div class="feedback" id="fb-${mod}-${qi}"></div></div>`;
+  });
+  container.innerHTML = html;
+  STATE[mod].built = true;
+}
+
+function answer(mod, qi, oi) {
+  const s = STATE[mod];
+  if (s.answers[qi] !== undefined) return;
+  s.answers[qi] = oi;
+
+  const correct = DATA[mod].questions[qi].correct;
+  const total = DATA[mod].questions.length;
+
+  DATA[mod].questions[qi].opts.forEach((_, i) => {
+    const btn = document.getElementById(`opt-${mod}-${qi}-${i}`);
+    btn.disabled = true;
+    if (i === correct && i === oi) btn.classList.add('correct');
+    else if (i === oi) btn.classList.add('wrong');
+    else if (i === correct) btn.classList.add('reveal');
+  });
+
+  const fb = document.getElementById(`fb-${mod}-${qi}`);
+  fb.classList.add('show');
+  if (oi === correct) {
+    fb.classList.add('ok');
+    fb.textContent = '✓ ¡Correcto!';
+  } else {
+    fb.classList.add('bad');
+    fb.textContent = `✗ Incorrecto. La respuesta correcta es ${LABELS[correct]}. ${DATA[mod].questions[qi].opts[correct]}`;
+  }
+
+  let correctCount = 0;
+  Object.entries(s.answers).forEach(([idx, ans]) => {
+    if (ans === DATA[mod].questions[idx].correct) correctCount++;
+  });
+  document.getElementById(`score-${mod}`).textContent = `${correctCount} / ${total} correctas`;
+
+  if (Object.keys(s.answers).length === total) showResult(mod, correctCount, total);
+}
+
+function showResult(mod, correct, total) {
+  const bar = document.getElementById(`result-${mod}`);
+  bar.classList.add('show');
+  document.getElementById(`rfrac-${mod}`).textContent = `${correct}/${total}`;
+  const pct = correct / total;
+  let emoji, label;
+  if (pct === 1)      { emoji = '🏆'; label = '¡Perfecto! Dominas este módulo completamente.'; }
+  else if (pct >= .8) { emoji = '🎯'; label = '¡Muy bien! Casi lo tienes todo.'; }
+  else if (pct >= .6) { emoji = '📚'; label = 'Bien, pero vale la pena repasar algunos conceptos.'; }
+  else                { emoji = '🔄'; label = 'Revisa el video e intenta de nuevo.'; }
+  document.getElementById(`remoji-${mod}`).textContent = emoji;
+  document.getElementById(`rlabel-${mod}`).textContent = label;
+}
+
+function resetQuiz(mod) {
+  STATE[mod] = { answers: {}, built: false };
+  document.getElementById(`result-${mod}`).classList.remove('show');
+  document.getElementById(`score-${mod}`).textContent = `0 / 5 correctas`;
+  buildQuiz(mod);
+}
+
+function showModule(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById('panel-' + i).classList.remove('visible');
+    document.getElementById('tab-' + i).className = `tab-btn`;
+  });
+  document.getElementById('panel-' + n).classList.add('visible');
+  document.getElementById('tab-' + n).classList.add('active-' + n);
+  if (!STATE[n].built) buildQuiz(n);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+showModule(1);
+</script>
+</body>
+</html>
